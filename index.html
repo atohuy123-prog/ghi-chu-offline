@@ -627,4 +627,74 @@ window.addEventListener('pagehide',save);
 renderHome();
 </script>
 </body>
+<style>
+.columns{display:none}
+.entry{
+grid-template-columns:minmax(0,1fr) 26px;
+}
+.entry .money{display:none}
+</style>
+
+<script>
+function autoMoney(text){
+  let m=String(text).trim().match(
+    /(?:^|[\s:=(])(\d+(?:[.,]\d+)*)\s*(triệu|nghìn|ngàn|đồng|tr|k|đ|d)\s*$/iu
+  );
+
+  if(!m)return null;
+
+  let raw=m[1];
+  let unit=m[2].toLowerCase();
+  let n;
+
+  if(/^\d{1,3}([.,]\d{3})+$/.test(raw)){
+    n=Number(raw.replace(/[.,]/g,''));
+  }else{
+    n=Number(raw.replace(',','.'));
+  }
+
+  if(['k','nghìn','ngàn'].includes(unit))
+    n*=1000;
+
+  if(['tr','triệu'].includes(unit))
+    n*=1000000;
+
+  return Number.isSafeInteger(Math.round(n))
+    ?Math.round(n):null;
+}
+
+total=function(n){
+  return n.rows.reduce((sum,r)=>{
+    let value=autoMoney(r.text);
+
+    if(value===null)
+      value=amount(r.amount)||0;
+
+    let paid=r.paid||
+      /^\s*(đã\s+trả|trả)(\s|:)/iu.test(r.text);
+
+    return sum+(paid?-value:value);
+  },0);
+};
+
+addRow=function(paid=false){
+  let n=current();
+  if(!n)return;
+
+  n.rows.push({
+    text:paid?'Đã trả ':'',
+    amount:'',
+    paid:paid
+  });
+
+  changed();
+  renderRows();
+  $('entries').lastElementChild
+    .children[0].focus();
+};
+
+renderHome();
+updateTotal();
+</script>
+  
 </html>
