@@ -697,4 +697,16 @@ renderHome();
 updateTotal();
 </script>
   
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js")
+    .catch(console.error);
+}
+
+const refreshBtn = document.createElement("button");
+refreshBtn.textContent = "Tải lại / Cập nhật";
+refreshBtn.onclick = () => location.reload();
+document.getElementById("menu").appendChild(refreshBtn);
+</script>
 </html>
