@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#073b77">
+<title>Ghi chú Offline</title>
+<style>
+*{box-sizing:border-box}
+html{min-height:100%;background:#086daf}
+body{
+margin:0;
+font:14px/1.45 system-ui,sans-serif;
+color:#f4f9ff;
+min-height:100dvh;
+background:linear-gradient(145deg,#071e55,#07558c 45%,#098aca);
+background-attachment:fixed;
+}
+button,input{font:inherit;color:inherit}
+button{
+border:0;background:none;
+cursor:pointer;
+-webkit-tap-highlight-color:transparent;
+}
+input{
+min-width:0;
+border:0;
+outline:none;
+background:none;
+border-radius:0;
+}
+input::placeholder{color:#c5deee}
+header{
+height:55px;
+display:flex;
+align-items:center;
+gap:12px;
+padding:0 14px;
+position:sticky;
+top:0;
+z-index:5;
+background:#063568;
+}
+header h1{
+font-size:16px;
+font-weight:500;
+flex:1;
+margin:0;
+}
+header button{
+width:38px;
+height:38px;
+font-size:24px;
+}
+main{
+max-width:720px;
+margin:auto;
+padding:10px 16px 100px;
+}
+[hidden]{display:none!important}
+.search{
+width:100%;
+height:36px;
+border-bottom:1px solid #ffffff40;
+margin-bottom:10px;
+}
+.note-card{
+display:block;
+text-align:left;
+width:100%;
+border-bottom:1px solid #ffffff33;
+padding:12px 2px;
+min-height:64px;
+}
+.card-title{font-size:15px}
+.card-meta{
+display:flex;
+justify-content:space-between;
+color:#d0e6f8;
+font-size:12px;
+margin-top:4px;
+}
+.empty{
+text-align:center;
+color:#d0e6f8;
+margin-top:32vh;
+font-size:13px;
+}
+.fab{
+position:fixed;
+right:20px;
+bottom:25px;
+width:49px;
+height:49px;
+border-radius:50%;
+background:#e9f5ff;
+color:#07558c;
+font-size:30px;
+box-shadow:0 4px 16px #002c6070;
+}
+.title-input{
+width:100%;
+font-size:16px;
+height:35px;
+}
+.date{
+height:32px;
+font-size:13px;
+color:#d0e6f8;
+color-scheme:dark;
+}
+.columns,.entry{
+display:grid;
+grid-template-columns:minmax(0,1fr) 85px 26px;
+align-items:center;
+gap:5px;
+}
+.columns{
+font-size:11px;
+color:#d0e6f8;
+margin:12px 0 2px;
+}
+.entry{
+min-height:34px;
+border-bottom:1px solid #ffffff33;
+}
+.entry input{
+width:100%;
+height:33px;
+font-size:14px;
+padding:0 2px;
+}
+.money{text-align:right}
+.remove{
+height:33px;
+font-size:16px;
+color:#d0e6f8;
+}
+.add{
+padding:12px 2px;
+font-size:13px;
+}
+.total{
+display:flex;
+justify-content:space-between;
+border-top:1px solid #ffffff40;
+padding:12px 2px;
+font-size:14px;
+}
+.total strong{font-size:15px}
+.menu{
+position:fixed;
+right:10px;
+top:50px;
+z-index:10;
+background:#0a4276;
+border:1px solid #ffffff33;
+border-radius:9px;
+min-width:190px;
+padding:4px;
+box-shadow:0 8px 24px #00193466;
+}
+.menu button{
+display:block;
+width:100%;
+text-align:left;
+padding:12px;
+border-bottom:1px solid #ffffff15;
+}
+.invalid{color:#ffbda0!important}
+.warning{
+background:#8b4017;
+padding:8px 16px;
+font-size:12px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<button id="back" hidden>←</button>
+<h1>Ghi chú</h1>
+<button id="searchBtn">⌕</button>
+<button id="menuBtn">⋮</button>
+</header>
+
+<div id="warning" class="warning" hidden>
+Không thể lưu dữ liệu. Hãy sao lưu ghi chú.
+</div>
+
+<main id="home">
+<input id="search" class="search"
+placeholder="Tìm ghi chú" hidden>
+<div id="notes"></div>
+<div id="empty" class="empty">
+Chưa có ghi chú. Nhấn + để tạo.
+</div>
+</main>
+
+<button id="newNote" class="fab">+</button>
+
+<main id="editor" hidden>
+<input id="title" class="title-input"
+placeholder="Tiêu đề">
+<input id="date" class="date" type="date">
+
+<div class="columns">
+<span>Nội dung</span>
+<span style="text-align:right">Tiền (k)</span>
+<span></span>
+</div>
+
+<div id="entries"></div>
+<button class="add" id="add">+ Thêm dòng</button>
+
+<div class="total">
+<span>Tổng tiền</span>
+<strong id="total">0 đ</strong>
+</div>
+</main>
+
+<div id="menu" class="menu" hidden>
+<button id="payment" hidden>Ghi tiền đã trả</button>
+<button id="rename" hidden>Đổi tên ghi chú</button>
+<button id="delete" hidden>Xóa ghi chú</button>
+<button id="export">Sao lưu dữ liệu</button>
+<button id="import">Khôi phục dữ liệu</button>
+</div>
+
+<input id="file" type="file"
+accept="application/json,.json" hidden>
+
+<script>
+const $=id=>document.getElementById(id);
+const key='ghi-chu-offline-v1';
+const native=window.OfflineApp;
+let notes=[];
+let active=null;
+
+function uid(){
+return globalThis.crypto?.randomUUID?.()
+||Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function today(){
+let d=new Date();
+return [
+d.getFullYear(),
+String(d.getMonth()+1).padStart(2,'0'),
+String(d.getDate()).padStart(2,'0')
+].join('-');
+}
+
+function blank(){
+return {text:'',amount:'',paid:false};
+}
+
+function amount(s){
+s=String(s).trim().toLowerCase();
+if(!s)return 0;
+s=s.replace(/\s/g,'');
+if(/^\d+(\.\d+)?k$/.test(s))
+return Math.round(parseFloat(s)*1000);
+if(/^\d+([.,]\d{3})+[đd]?$/.test(s))
+return Number(s.replace(/[.,đd]/g,''));
+if(/^\d+[đd]$/.test(s))
+return parseInt(s);
+if(!/^\d+([.,]\d{1,2})?$/.test(s))
+return null;
+let n=Number(s.replace(',','.'));
+return Number.isSafeInteger(Math.round(n*1000))
+?Math.round(n*1000):null;
+}
+
+function total(n){
+return n.rows.reduce((s,r)=>{
+let a=amount(r.amount)||0;
+return s+(r.paid?-Math.abs(a):a);
+},0);
+}
+
+function money(n){
+return n.toLocaleString('vi-VN')+' đ';
+}
+
+function normalize(data){
+if(!data||data.version!==1||
+!Array.isArray(data.notes))
+throw Error('Dữ liệu không hợp lệ');
+
+return data.notes.map(n=>{
+if(!n||!Array.isArray(n.rows))
+throw Error('Ghi chú không hợp lệ');
+return {
+id:uid(),
+title:String(n.title||''),
+date:/^\d{4}-\d{2}-\d{2}$/.test(n.date)
+?n.date:today(),
+updated:Number(n.updated)||Date.now(),
+rows:n.rows.map(r=>({
+text:String(r.text||''),
+amount:String(r.amount??''),
+paid:!!r.paid
+}))
+};
+});
+}
+
+function save(){
+try{
+let s=JSON.stringify({version:1,notes});
+if(native){
+if(!native.save(s))throw Error('save');
+}else{
+localStorage.setItem(key,s);
+}
+$('warning').hidden=true;
+}catch(e){
+$('warning').hidden=false;
+}
+}
+
+try{
+let raw=native?native.load():localStorage.getItem(key);
+if(raw)notes=normalize(JSON.parse(raw));
+}catch(e){
+$('warning').hidden=false;
+}
+
+function current(){
+return notes.find(n=>n.id===active);
+}
+
+function changed(){
+let n=current();
+if(n){
+n.updated=Date.now();
+save();
+updateTotal();
+}
+}
+
+function renderHome(){
+let q=$('search').value.toLowerCase();
+let list=notes.filter(n=>
+[n.title,...n.rows.map(r=>r.text)]
+.some(t=>t.toLowerCase().includes(q))
+).sort((a,b)=>b.updated-a.updated);
+
+$('notes').replaceChildren();
+$('empty').hidden=list.length>0;
+$('empty').textContent=q
+?'Không tìm thấy ghi chú.'
+:'Chưa có ghi chú. Nhấn + để tạo.';
+
+list.forEach(n=>{
+let b=document.createElement('button');
+b.className='note-card';
+
+let t=document.createElement('div');
+t.className='card-title';
+t.textContent=n.title||'Không tiêu đề';
+
+let m=document.createElement('div');
+m.className='card-meta';
+
+let d=document.createElement('span');
+d.textContent=n.date.split('-').reverse().join('/');
+
+let v=document.createElement('span');
+v.textContent=money(total(n));
+
+m.append(d,v);
+b.append(t,m);
+b.onclick=()=>openNote(n.id);
+$('notes').append(b);
+});
+}
+
+function closeMenu(){
+$('menu').hidden=true;
+}
+
+function showHome(){
+closeMenu();
+active=null;
+$('home').hidden=false;
+$('editor').hidden=true;
+$('back').hidden=true;
+$('searchBtn').hidden=false;
+$('newNote').hidden=false;
+renderHome();
+window.scrollTo(0,0);
+}
+
+function openNote(id){
+active=id;
+let n=current();
+if(!n)return showHome();
+closeMenu();
+history.pushState({editor:true},'');
+$('home').hidden=true;
+$('editor').hidden=false;
+$('back').hidden=false;
+$('newNote').hidden=true;
+$('searchBtn').hidden=true;
+$('title').value=n.title;
+$('date').value=n.date;
+renderRows();
+window.scrollTo(0,0);
+}
+
+function back(){
+save();
+if(history.state?.editor)
+history.back();
+else showHome();
+}
+
+window.appBack=()=>{
+if(!$('menu').hidden){
+closeMenu();
+return true;
+}
+if(active){
+back();
+return true;
+}
+return false;
+};
+
+window.addEventListener('popstate',showHome);
+
+function create(){
+let n={
+id:uid(),
+title:'',
+date:today(),
+updated:Date.now(),
+rows:Array.from({length:6},blank)
+};
+notes.push(n);
+save();
+openNote(n.id);
+}
+
+function updateTotal(){
+let n=current();
+if(n)$('total').textContent=money(total(n));
+}
+
+function renderRows(){
+let n=current();
+$('entries').replaceChildren();
+
+n.rows.forEach((r,i)=>{
+let line=document.createElement('div');
+line.className='entry';
+
+let text=document.createElement('input');
+text.value=r.text;
+text.autocomplete='off';
+
+let a=document.createElement('input');
+a.className='money';
+a.inputMode='decimal';
+a.value=r.amount;
+
+if(r.paid){
+text.placeholder='Đã trả';
+a.placeholder='−';
+}
+
+text.oninput=()=>{
+r.text=text.value;
+changed();
+};
+
+a.classList.toggle('invalid',amount(a.value)===null);
+
+a.oninput=()=>{
+r.amount=a.value;
+a.classList.toggle('invalid',amount(a.value)===null);
+changed();
+};
+
+let del=document.createElement('button');
+del.className='remove';
+del.textContent='×';
+
+del.onclick=()=>{
+if((r.text||r.amount)&&
+!confirm('Bạn có muốn xóa dòng này không?'))return;
+n.rows.splice(i,1);
+changed();
+renderRows();
+};
+
+line.append(text,a,del);
+$('entries').append(line);
+});
+updateTotal();
+}
+
+function addRow(paid=false){
+let n=current();
+if(!n)return;
+n.rows.push({text:'',amount:'',paid});
+changed();
+renderRows();
+let row=$('entries').lastElementChild;
+row.children[paid?1:0].focus();
+}
+
+$('newNote').onclick=create;
+$('back').onclick=back;
+$('add').onclick=()=>addRow();
+
+$('title').oninput=()=>{
+current().title=$('title').value;
+changed();
+};
+
+$('date').onchange=()=>{
+current().date=$('date').value;
+changed();
+};
+
+$('searchBtn').onclick=()=>{
+$('search').hidden=!$('search').hidden;
+if(!$('search').hidden)$('search').focus();
+else{
+$('search').value='';
+renderHome();
+}
+};
+
+$('search').oninput=renderHome;
+
+$('menuBtn').onclick=()=>{
+$('menu').hidden=!$('menu').hidden;
+['payment','rename','delete'].forEach(id=>
+$(id).hidden=!active);
+};
+
+document.addEventListener('click',e=>{
+if(!$('menu').hidden&&
+!$('menu').contains(e.target)&&
+!$('menuBtn').contains(e.target))
+closeMenu();
+});
+
+$('payment').onclick=()=>{
+closeMenu();
+addRow(true);
+};
+
+$('rename').onclick=()=>{
+closeMenu();
+$('title').focus();
+$('title').select();
+};
+
+$('delete').onclick=()=>{
+closeMenu();
+if(confirm('Bạn có muốn xóa ghi chú này không?')){
+notes=notes.filter(n=>n.id!==active);
+save();
+back();
+}
+};
+
+$('export').onclick=()=>{
+closeMenu();
+let s=JSON.stringify({version:1,notes},null,2);
+let name='ghi-chu-'+today()+'.json';
+
+if(native){
+native.exportData(name,s);
+return;
+}
+
+let url=URL.createObjectURL(
+new Blob([s],{type:'application/json'})
+);
+let a=document.createElement('a');
+a.href=url;
+a.download=name;
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1500);
+};
+
+window.receiveBackup=s=>{
+try{
+let data=normalize(JSON.parse(s));
+if(!confirm('Khôi phục dữ liệu? Ghi chú hiện tại sẽ bị thay thế.'))return;
+notes=data;
+history.replaceState(null,'');
+showHome();
+save();
+alert('Đã khôi phục dữ liệu');
+}catch(e){
+alert('Tệp sao lưu không hợp lệ');
+}
+};
+
+$('import').onclick=()=>{
+closeMenu();
+if(native)native.importData();
+else $('file').click();
+};
+
+$('file').onchange=async()=>{
+let f=$('file').files[0];
+if(f){
+try{
+window.receiveBackup(await f.text());
+}catch(e){
+alert('Không đọc được tệp');
+}
+}
+$('file').value='';
+};
+
+window.addEventListener('pagehide',save);
+renderHome();
+</script>
+</body>
+</html>
