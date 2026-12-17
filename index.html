@@ -759,12 +759,14 @@ header,.menu{
     ["Tím","#28134d","#9154bd","#492477"],
     ["Hồng","#641e4e","#d65d98","#842b60"],
     ["Cam","#66330b","#d88a25","#884a15"],
-    ["Đen","#101010","#383838","#202020"]
+    ["Đen","#101010","#383838","#202020"],
+    ["Trắng","#FFFFFF","#F2F4F7","#FFFFFF"]
   ];
 
   function applyTheme(i){
     const t=themes[i]||themes[0];
     const root=document.documentElement;
+    root.dataset.lightTheme = i===7 ? "yes" : "no";
     root.style.setProperty("--theme-start",t[1]);
     root.style.setProperty("--theme-end",t[2]);
     root.style.setProperty("--theme-head",t[3]);
@@ -823,5 +825,46 @@ header,.menu{
   menu.prepend(btn,list);
 })();
 </script>
+
+<!-- THEME8_WHITE -->
+<style>
+html[data-light-theme="yes"] body{
+  color:#222;
+}
+html[data-light-theme="yes"] header,
+html[data-light-theme="yes"] .menu{
+  color:#222;
+  background:#fff;
+  border-color:#ddd;
+}
+html[data-light-theme="yes"] .date{
+  color:#555;
+  color-scheme:light;
+}
+html[data-light-theme="yes"] input::placeholder,
+html[data-light-theme="yes"] .card-meta,
+html[data-light-theme="yes"] .empty,
+html[data-light-theme="yes"] .columns,
+html[data-light-theme="yes"] .remove{
+  color:#666;
+}
+html[data-light-theme="yes"] .entry,
+html[data-light-theme="yes"] .note-card,
+html[data-light-theme="yes"] .search,
+html[data-light-theme="yes"] .total,
+html[data-light-theme="yes"] .menu button{
+  border-color:#d5d5d5;
+}
+html[data-light-theme="yes"] .fab{
+  background:#086daf;
+  color:white;
+}
+html[data-light-theme="yes"] .theme-dot{
+  border-color:#bbb;
+}
+html[data-light-theme="yes"] .invalid{
+  color:#c62828!important;
+}
+</style>
 <!-- THEME7_END -->
 </html>
