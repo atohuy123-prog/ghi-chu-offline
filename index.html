@@ -1145,15 +1145,17 @@ body,.entry input,.menu button{
 </script>
 <!-- FONT_AUTO_END -->
 
+
+
 <!-- INSTALL_APP_START -->
 <style>
 #install-app{
   width:100%;
+  padding:12px;
   margin:4px 0 12px;
-  padding:11px;
   border-radius:12px;
+  border:1px solid #ffffff60;
   background:#ffffff20;
-  border:1px solid #ffffff55;
   color:inherit;
   font-size:var(--note-font,14px);
   font-weight:500;
@@ -1167,88 +1169,117 @@ html[data-light-theme="yes"] #install-app{
   display:none!important;
 }
 @media(display-mode:standalone){
-  #install-app{
-    display:none!important;
-  }
+  #install-app{display:none!important}
 }
 </style>
 
 <script>
 (function(){
-  let promptEvent=null;
-  let installed=false;
-
-  const standalone=window.matchMedia(
+  let request=null;
+  const mode=matchMedia(
     "(display-mode: standalone)"
   );
 
   const btn=document.createElement("button");
   btn.id="install-app";
   btn.textContent="↓ Cài đặt ứng dụng";
-  btn.hidden=true;
 
   document.getElementById("home").prepend(btn);
 
-  function isInstalled(){
-    return installed ||
-      standalone.matches ||
+  function standalone(){
+    return mode.matches ||
       navigator.standalone===true ||
-      window.matchMedia(
-        "(display-mode: fullscreen)"
-      ).matches;
+      matchMedia("(display-mode: fullscreen)").matches ||
+      matchMedia("(display-mode: minimal-ui)").matches;
   }
+
+  function hide(){
+    btn.hidden=true;
+
+    try{
+      localStorage.setItem(
+        "ghi-chu-installed","yes"
+      );
+    }catch(e){}
+  }
+
+  btn.hidden=standalone();
+
+  try{
+    if(localStorage.getItem(
+      "ghi-chu-installed"
+    )==="yes"){
+      btn.hidden=true;
+    }
+  }catch(e){}
 
   window.addEventListener(
     "beforeinstallprompt",e=>{
       e.preventDefault();
-      if(isInstalled())return;
+      request=e;
 
-      promptEvent=e;
-      btn.hidden=false;
+      if(!standalone()){
+        btn.hidden=false;
+      }
     }
   );
 
+  function guide(){
+    const ua=navigator.userAgent;
+    const apple=/iPhone|iPad|iPod/i.test(ua)
+      || (navigator.platform==="MacIntel"
+      && navigator.maxTouchPoints>1);
+
+    if(apple){
+      alert(
+        "Cách cài ứng dụng trên iPhone:\n\n"+
+        "1. Mở đường link bằng Safari.\n"+
+        "2. Bấm nút Chia sẻ.\n"+
+        "3. Chọn Thêm vào màn hình chính.\n"+
+        "4. Bấm Thêm."
+      );
+    }else{
+      alert(
+        "Cách cài ứng dụng:\n\n"+
+        "1. Mở menu của trình duyệt.\n"+
+        "2. Chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính.\n\n"+
+        "Nếu không có mục này, hãy chọn Mở bằng trình duyệt bên ngoài."
+      );
+    }
+  }
+
   btn.onclick=async()=>{
-    if(isInstalled()){
-      btn.hidden=true;
+    if(standalone()){
+      hide();
       return;
     }
 
-    if(!promptEvent){
-      alert("Bạn có thể mở menu Chrome và chọn Cài đặt ứng dụng.");
-      return;
-    }
+    if(request){
+      const p=request;
+      request=null;
 
-    const request=promptEvent;
-    promptEvent=null;
-    btn.disabled=true;
-
-    try{
-      await request.prompt();
-      const result=await request.userChoice;
-
-      if(result.outcome==="accepted"){
-        installed=true;
-        btn.hidden=true;
+      try{
+        await p.prompt();
+        await p.userChoice;
+      }catch(e){
+        guide();
       }
-    }catch(e){
-      console.error(e);
-    }finally{
-      btn.disabled=false;
+    }else{
+      guide();
     }
   };
 
-  window.addEventListener("appinstalled",()=>{
-    installed=true;
-    promptEvent=null;
-    btn.hidden=true;
-  });
+  window.addEventListener(
+    "appinstalled",hide
+  );
 
-  standalone.addEventListener("change",()=>{
-    if(isInstalled())btn.hidden=true;
-  });
+  if(mode.addEventListener){
+    mode.addEventListener("change",()=>{
+      if(standalone())hide();
+    });
+  }
 
-  if(isInstalled())btn.hidden=true;
+  if(standalone())hide();
 })();
 </script>
 <!-- INSTALL_APP_END -->
