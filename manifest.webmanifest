@@ -1,0 +1,21 @@
+
+{
+  "id": "./",
+  "name": "Ghi chú Offline",
+  "short_name": "Ghi chú",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#086daf",
+  "theme_color": "#063568",
+  "orientation": "portrait",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
