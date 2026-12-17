@@ -1144,4 +1144,112 @@ body,.entry input,.menu button{
 })();
 </script>
 <!-- FONT_AUTO_END -->
+
+<!-- INSTALL_APP_START -->
+<style>
+#install-app{
+  width:100%;
+  margin:4px 0 12px;
+  padding:11px;
+  border-radius:12px;
+  background:#ffffff20;
+  border:1px solid #ffffff55;
+  color:inherit;
+  font-size:var(--note-font,14px);
+  font-weight:500;
+}
+html[data-light-theme="yes"] #install-app{
+  background:#eaf3ff;
+  color:#086daf;
+  border-color:#c9def5;
+}
+#install-app[hidden]{
+  display:none!important;
+}
+@media(display-mode:standalone){
+  #install-app{
+    display:none!important;
+  }
+}
+</style>
+
+<script>
+(function(){
+  let promptEvent=null;
+  let installed=false;
+
+  const standalone=window.matchMedia(
+    "(display-mode: standalone)"
+  );
+
+  const btn=document.createElement("button");
+  btn.id="install-app";
+  btn.textContent="↓ Cài đặt ứng dụng";
+  btn.hidden=true;
+
+  document.getElementById("home").prepend(btn);
+
+  function isInstalled(){
+    return installed ||
+      standalone.matches ||
+      navigator.standalone===true ||
+      window.matchMedia(
+        "(display-mode: fullscreen)"
+      ).matches;
+  }
+
+  window.addEventListener(
+    "beforeinstallprompt",e=>{
+      e.preventDefault();
+      if(isInstalled())return;
+
+      promptEvent=e;
+      btn.hidden=false;
+    }
+  );
+
+  btn.onclick=async()=>{
+    if(isInstalled()){
+      btn.hidden=true;
+      return;
+    }
+
+    if(!promptEvent){
+      alert("Bạn có thể mở menu Chrome và chọn Cài đặt ứng dụng.");
+      return;
+    }
+
+    const request=promptEvent;
+    promptEvent=null;
+    btn.disabled=true;
+
+    try{
+      await request.prompt();
+      const result=await request.userChoice;
+
+      if(result.outcome==="accepted"){
+        installed=true;
+        btn.hidden=true;
+      }
+    }catch(e){
+      console.error(e);
+    }finally{
+      btn.disabled=false;
+    }
+  };
+
+  window.addEventListener("appinstalled",()=>{
+    installed=true;
+    promptEvent=null;
+    btn.hidden=true;
+  });
+
+  standalone.addEventListener("change",()=>{
+    if(isInstalled())btn.hidden=true;
+  });
+
+  if(isInstalled())btn.hidden=true;
+})();
+</script>
+<!-- INSTALL_APP_END -->
 </html>
