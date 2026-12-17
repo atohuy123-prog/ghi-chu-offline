@@ -927,4 +927,221 @@ html[data-light-theme="yes"] button:active{
 }
 </style>
 <!-- SOFT_UI_END -->
+
+<!-- FONT_AUTO_START -->
+<style>
+:root{
+  --note-font:14px;
+}
+body,.entry input,.menu button{
+  font-size:var(--note-font);
+}
+.title-input,header h1{
+  font-size:calc(var(--note-font) + 2px);
+}
+.card-title,.total strong{
+  font-size:calc(var(--note-font) + 1px);
+}
+.card-meta,.columns{
+  font-size:calc(var(--note-font) - 2px);
+}
+.date,.add,.empty{
+  font-size:calc(var(--note-font) - 1px);
+}
+.total,.search{
+  font-size:var(--note-font);
+}
+.entry{
+  min-height:calc(var(--note-font) + 20px);
+}
+.entry input{
+  height:calc(var(--note-font) + 19px);
+}
+.title-input,.search,.date{
+  height:calc(var(--note-font) + 22px);
+}
+.menu{
+  max-height:calc(100dvh - 65px);
+  overflow-y:auto;
+}
+</style>
+
+<script>
+(function(){
+  const sizes=[12,14,16,18,20];
+  const names=[
+    "Rất nhỏ","Nhỏ","Vừa","To","Rất to"
+  ];
+  const menu=document.getElementById("menu");
+  const home=document.getElementById("home");
+
+  let size=14;
+
+  try{
+    let saved=Number(
+      localStorage.getItem("ghi-chu-font")
+    );
+    if(sizes.includes(saved))size=saved;
+  }catch(e){}
+
+  const btn=document.createElement("button");
+  const list=document.createElement("div");
+  list.hidden=true;
+
+  function applyFont(n){
+    size=n;
+
+    document.documentElement.style.setProperty(
+      "--note-font",n+"px"
+    );
+
+    btn.textContent="Cỡ chữ ("+n+"px)";
+
+    Array.from(list.children).forEach((b,i)=>{
+      b.textContent=names[i]+" - "+sizes[i]+"px"
+        +(sizes[i]===n?" ✓":"");
+    });
+
+    try{
+      localStorage.setItem("ghi-chu-font",n);
+    }catch(e){}
+  }
+
+  sizes.forEach((n,i)=>{
+    const b=document.createElement("button");
+    b.style.fontSize=n+"px";
+    b.onclick=()=>{
+      applyFont(n);
+      list.hidden=true;
+      menu.hidden=true;
+    };
+    list.appendChild(b);
+  });
+
+  btn.onclick=()=>{
+    const theme=document.getElementById("theme-list");
+    if(theme)theme.hidden=true;
+    list.hidden=!list.hidden;
+  };
+
+  menu.prepend(btn,list);
+  applyFont(size);
+
+  // TU DONG CAP NHAT
+  const url=new URL("./index.html",location.href).href;
+
+  let baseline=null;
+  let checking=false;
+  let pending=false;
+
+  const initial=(async()=>{
+    try{
+      const names=[
+        "ghi-chu-offline-v1",
+        "ghi-chu-offline-web-v1"
+      ];
+
+      for(const name of names){
+        const r=await caches.match(
+          url,{cacheName:name}
+        );
+
+        if(r){
+          baseline=await r.text();
+          break;
+        }
+      }
+    }catch(e){}
+  })();
+
+  function reloadIfSafe(){
+    if(!pending)return;
+    if(!navigator.onLine)return;
+    if(document.hidden||home.hidden||!menu.hidden)return;
+
+    if(document.activeElement?.matches(
+      "input,textarea,[contenteditable=true]"
+    ))return;
+
+    try{
+      const last=Number(
+        sessionStorage.getItem("ghi-chu-last-reload")||0
+      );
+
+      if(Date.now()-last<45000)return;
+
+      sessionStorage.setItem(
+        "ghi-chu-last-reload",Date.now()
+      );
+    }catch(e){}
+
+    pending=false;
+    location.reload();
+  }
+
+  async function checkUpdate(){
+    if(checking||!navigator.onLine||document.hidden)return;
+
+    checking=true;
+    const controller=new AbortController();
+    const timer=setTimeout(
+      ()=>controller.abort(),8000
+    );
+
+    try{
+      await initial;
+
+      const res=await fetch(url,{
+        cache:"no-store",
+        signal:controller.signal
+      });
+
+      if(!res.ok)return;
+
+      const latest=await res.text();
+
+      if(!latest.includes("</html>"))return;
+
+      if(baseline===null){
+        baseline=latest;
+        return;
+      }
+
+      pending=latest!==baseline;
+      reloadIfSafe();
+
+    }catch(e){
+      // Mat mang van su dung offline
+    }finally{
+      clearTimeout(timer);
+      checking=false;
+    }
+  }
+
+  document.addEventListener(
+    "visibilitychange",checkUpdate
+  );
+
+  window.addEventListener("focus",checkUpdate);
+  window.addEventListener("online",checkUpdate);
+  window.addEventListener("pageshow",checkUpdate);
+
+  document.addEventListener("focusout",()=>{
+    setTimeout(reloadIfSafe,150);
+  });
+
+  const observer=new MutationObserver(reloadIfSafe);
+
+  [home,menu].forEach(el=>{
+    observer.observe(el,{
+      attributes:true,
+      attributeFilter:["hidden"]
+    });
+  });
+
+  setInterval(checkUpdate,60000);
+  setTimeout(checkUpdate,1500);
+})();
+</script>
+<!-- FONT_AUTO_END -->
 </html>
